@@ -1,0 +1,24 @@
+name: Dependabot reviewers
+
+# pull_request_target (not pull_request): on Dependabot PRs, pull_request runs
+# get a read-only GITHUB_TOKEN and can't request reviewers. pull_request_target
+# runs in the base branch context with a writable token. This is safe here
+# because the job never checks out or executes PR code; it only calls the API.
+on:
+  pull_request_target:
+    types: [opened, reopened]
+
+permissions:
+  pull-requests: write
+
+jobs:
+  request-reviewers:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && vars.DEPENDABOT_REVIEWERS != ''
+    runs-on: ubuntu-latest
+    steps:
+      - name: Request reviews from engineers
+        env:
+          GH_TOKEN: ${{ github.token }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          REVIEWERS: ${{ vars.DEPENDABOT_REVIEWERS }}
+        run: gh pr edit "$PR_URL" --add-reviewer "$REVIEWERS"
